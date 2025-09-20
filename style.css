@@ -1,0 +1,34 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #111; background: #111; }
+
+#app { min-height: 100%; display: flex; flex-direction: column; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #1f1f1f; color: #fff; position: sticky; top: 0; z-index: 5; }
+.brand { font-weight: 700; letter-spacing: 0.3px; }
+.hud { display: flex; gap: 16px; font-weight: 600; }
+.hud span { background: rgba(255,255,255,0.08); padding: 6px 10px; border-radius: 8px; }
+
+.game-wrapper { position: relative; display: grid; place-items: center; flex: 1; padding: 16px; }
+/* Smaller, comfortable canvas size and centered */
+canvas#game { width: min(80vw, 560px); height: min(80vw, 560px); max-width: 560px; max-height: 560px; background: #000; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+
+.overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+.overlay.show { display: flex; }
+.card { background: rgba(255,255,255,0.95); color: #111; padding: 24px; border-radius: 16px; width: min(90vw, 480px); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+.actions { display: flex; gap: 12px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+.btn { padding: 10px 16px; border-radius: 12px; border: none; background: #e5e7eb; color: #111; font-weight: 700; cursor: pointer; }
+.btn.primary { background: #10b981; color: #fff; }
+.btn.secondary { background: #3b82f6; color: #fff; }
+.btn:active { transform: translateY(1px); }
+.muted { color: #4b5563; margin-top: 8px; }
+
+.footer { padding: 10px 16px; text-align: center; color: #bbb; background: #111; }
+
+/* Touch controls for mobile */
+.touch-controls { position: fixed; bottom: 18px; right: 18px; display: grid; grid-template-columns: 1fr; grid-auto-rows: auto; gap: 8px; }
+.touch-controls .row { display: grid; grid-template-columns: repeat(3, 48px); gap: 8px; justify-items: center; }
+.touch-controls button { width: 48px; height: 48px; border-radius: 12px; border: none; background: rgba(255,255,255,0.9); box-shadow: 0 4px 12px rgba(0,0,0,0.2); font-size: 18px; }
+
+@media (min-width: 768px) {
+  .touch-controls { display: none; }
+}

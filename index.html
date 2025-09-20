@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Monad Clip Snake</title>
+  <link rel="stylesheet" href="./style.css" />
+  <!-- Ethers.js v6 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js" defer></script>
+  <!-- Privy Web SDK (placeholder) -->
+  <!-- NOTE: Replace appId in script.js where indicated. You may also use Privy's latest CDN if different. -->
+  <script src="https://cdn.privy.com/sdk-web/latest/privy.js" defer></script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">🐍 Monad Clip Snake</div>
+      <div class="hud">
+        <span id="hud-level">Level: 1</span>
+        <span id="hud-score">Score: 0</span>
+        <span id="hud-highscore">High: 0</span>
+      </div>
+    </header>
+
+    <main class="game-wrapper">
+      <div id="start-screen" class="overlay show">
+        <div class="card">
+          <h1>Monad Clip Snake</h1>
+          <p>Classic Snake with on-chain high scores.</p>
+          <div class="actions">
+            <button id="btn-guest" class="btn primary">Play as Guest</button>
+            <button id="btn-login" class="btn secondary">Login with Monad Clip</button>
+          </div>
+          <p id="onchain-highscore" class="muted"></p>
+        </div>
+      </div>
+
+      <canvas id="game" width="800" height="800" aria-label="Snake Game" role="img"></canvas>
+
+      <div id="round-complete" class="overlay">
+        <div class="card">
+          <h2>Round Complete</h2>
+          <p>Get ready for the next level…</p>
+        </div>
+      </div>
+
+      <div id="game-over" class="overlay">
+        <div class="card">
+          <h2>Game Over</h2>
+          <p id="final-score">Score: 0</p>
+          <p id="final-level">Level: 1</p>
+          <div id="onchain-actions" class="muted"></div>
+          <div class="actions">
+            <button id="btn-restart" class="btn primary">Play Again</button>
+            <button id="btn-exit" class="btn">Exit</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="touch-controls" class="touch-controls">
+        <button data-dir="up">▲</button>
+        <div class="row">
+          <button data-dir="left">◀</button>
+          <button data-dir="down">▼</button>
+          <button data-dir="right">▶</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <small>Tip: Use arrow keys / WASD. On mobile, use the D-pad.</small>
+    </footer>
+  </div>
+
+  <script src="./script.js" defer></script>
+</body>
+</html>
