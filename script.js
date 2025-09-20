@@ -37,6 +37,97 @@ function getSpeedMultiplier(lv) {
   return 2.50;
 }
 
+// ------------------------------
+// Privy integration helpers (Monad ID)
+// ------------------------------
+async function initPrivy() {
+  try {
+    if (!window.Privy) return false;
+    if (privyClient) return true;
+    privyClient = await window.Privy.init({ appId: 'cmfs5bsnt0085ky0dfx63bkfn' });
+    return !!privyClient;
+  } catch (e) {
+    console.warn('initPrivy error', e);
+    privyClient = null;
+    return false;
+  }
+}
+
+async function privyLogin() {
+  const ok = await initPrivy();
+  if (!ok) throw new Error('Privy not initialized');
+  return await privyClient.login?.({});
+}
+
+async function privyLogout() {
+  if (!privyClient) return;
+  try { await privyClient.logout?.(); } catch (e) { console.warn('logout failed', e); }
+}
+
+async function privyGetUser() {
+  if (!privyClient) return null;
+  try { return await privyClient.getUser?.(); } catch { return null; }
+}
+
+async function privyIsLoggedIn() {
+  const user = await privyGetUser();
+  return !!user;
+}
+
+async function privySaveData(key, value) {
+  const user = await privyGetUser();
+  const uid = user?.id || 'guest';
+  try {
+    // If Privy exposes a storage API
+    if (privyClient?.storage?.set) {
+      await privyClient.storage.set(key, value);
+      return true;
+    }
+  } catch (e) {
+    console.warn('Privy storage.set failed, falling back', e);
+  }
+  try {
+    localStorage.setItem(`privy:${uid}:${key}`, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    console.warn('localStorage set failed', e);
+    return false;
+  }
+}
+
+async function privyGetData(key) {
+  const user = await privyGetUser();
+  const uid = user?.id || 'guest';
+  try {
+    if (privyClient?.storage?.get) {
+      return await privyClient.storage.get(key);
+    }
+  } catch (e) {
+    console.warn('Privy storage.get failed, falling back', e);
+  }
+  try {
+    const v = localStorage.getItem(`privy:${uid}:${key}`);
+    return v ? JSON.parse(v) : null;
+  } catch (e) {
+    console.warn('localStorage get failed', e);
+    return null;
+  }
+}
+
+function exposeMonadIDHelpers() {
+  window.MonadID = {
+    checkIntegration: () => !!window.Privy,
+    init: initPrivy,
+    login: privyLogin,
+    logout: privyLogout,
+    isLoggedIn: privyIsLoggedIn,
+    getUser: privyGetUser,
+    saveData: privySaveData,
+    getData: privyGetData,
+  };
+  console.info('MonadID helpers available on window.MonadID');
+}
+
 // Backgrounds per level
 const LEVEL_BACKGROUNDS = [
   "linear-gradient(135deg,#f6d365,#fda085)",
@@ -86,6 +177,7 @@ let provider = null; // ethers BrowserProvider
 let signer = null;
 let contract = null;
 let abi = null;
+let privyClient = null; // Privy SDK client
 
 // Image objects and fallback flags
 const images = {};
@@ -121,6 +213,12 @@ window.addEventListener('DOMContentLoaded', () => {
   setupUI();
   setLevelBackground(1);
   loadABI();
+  // attempt Privy init early (non-blocking)
+  initPrivy().then((ok) => {
+    console.info('Privy initialized:', ok);
+  }).catch((e) => console.warn('Privy init failed (will init on login):', e));
+  // expose MonadID helpers for testing via console
+  exposeMonadIDHelpers();
 });
 
 window.addEventListener('resize', adjustCanvas);
@@ -227,12 +325,12 @@ async function loginWithPrivy() {
       return;
     }
 
-    // Initialize Privy: replace YOUR_PRIVY_APP_ID
-    const privy = await window.Privy.init({
-      appId: 'YOUR_PRIVY_APP_ID', // TODO: replace with your Privy appId
-    });
+    // Ensure client is initialized
+    const ok = await initPrivy();
+    if (!ok) throw new Error('Privy init failed');
 
-    const res = await privy.login();
+    // Monad ID login (generic login through Privy)
+    const res = await privyClient.login?.({ /* provider hint could go here */ });
     if (!res) throw new Error('Login failed');
 
     // Attempt to get an injected provider (e.g., Clip wallet)
@@ -466,19 +564,30 @@ function generateWallsForLevel(lv) {
   walls = [];
   if (lv <= 1) return; // Level 1: no walls
 
-  // Levels 2-5: keep it passable/easy
+  // Levels 2-5: keep it passable/easy and randomized each round
   if (lv >= 2 && lv <= 5) {
-    // Very sparse pegs: a few single tiles near borders to introduce obstacles
     const margin = 2;
-    for (let x = margin; x < cols - margin; x += 6) {
-      walls.push({ x, y: margin });
-      walls.push({ x, y: rows - margin - 1 });
+    const uniq = new Set();
+    const add = (x, y) => { const k = `${x},${y}`; if (!uniq.has(k)) { uniq.add(k); walls.push({x,y}); } };
+
+    // Random border pegs
+    for (let x = margin; x < cols - margin; x++) {
+      if (Math.random() < 0.15) add(x, margin);                         // top
+      if (Math.random() < 0.15) add(x, rows - margin - 1);              // bottom
     }
-    for (let y = margin + 2; y < rows - margin - 2; y += 7) {
-      walls.push({ x: margin, y });
-      walls.push({ x: cols - margin - 1, y });
+    for (let y = margin + 1; y < rows - margin - 1; y++) {
+      if (Math.random() < 0.12) add(margin, y);                         // left
+      if (Math.random() < 0.12) add(cols - margin - 1, y);              // right
     }
-    // clear spawn area center
+
+    // Very sparse interior single pegs
+    for (let y = margin + 2; y < rows - margin - 2; y++) {
+      for (let x = margin + 2; x < cols - margin - 2; x++) {
+        if (Math.random() < 0.04) add(x, y);
+      }
+    }
+
+    // Clear spawn area (center)
     const startX = Math.floor(cols/2);
     const startY = Math.floor(rows/2);
     walls = walls.filter(w => !(Math.abs(w.x - startX) <= 2 && Math.abs(w.y - startY) <= 1));
